@@ -1,1 +1,0 @@
-var modelInfo = {model:"Controller0"};var modelHierarchy=[{model:"Controller0",relativePath:"_internal.html",parent:"null"},];var AddCode = true;var ProtectedModel = false;
