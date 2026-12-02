@@ -26,9 +26,6 @@
 #include "I2C.h"
 #include "BLE.h"
 #include "hci.h"
-#include "LPS22HH.h"
-#include "LSM6DSR.h"
-#include "LIS2MDL.h"
 #include "HAL_Devices.h"
 #include "Controller.h"
 
@@ -182,7 +179,7 @@ int main(void)
 				SysTick_Last2ms = SysTick_Counter;
 
 				/* Update controller inputs coming from sensors and BLE */
-				Update_Controller_Inputs(&IMU_raw, &Pressure_raw);
+				Update_Controller_Inputs(&IMU_raw, &Pressure_raw, &Magnetom_raw, &IMU_converted, &Pressure_hPa, &Magnetom_Gauss);
 				/* Schedule/Execute the flight controller */
 				Controller_step();
 				/* Update motor inputs */

@@ -61,12 +61,22 @@ GLOBAL VARIABLES
 //#define NULL         ((void *)0)
 typedef struct
 {
-	int16_t Magnetic_x_Gauss_raw;
-	int16_t Magnetic_y_Gauss_raw;
-	int16_t Magnetic_z_Gauss_raw;
+	int16_t Magnetic_x_raw;
+	int16_t Magnetic_y_raw;
+	int16_t Magnetic_z_raw;
 } Magnetom_raw_t;
 
 extern Magnetom_raw_t Magnetom_raw;
+
+
+typedef struct
+{
+	float Magnetic_x_Gauss;
+	float Magnetic_y_Gauss;
+	float Magnetic_z_Gauss;
+} Magnetom_data_conv_t;
+
+extern Magnetom_data_conv_t Magnetom_Gauss;
 
 
 
@@ -79,6 +89,8 @@ uint8_t LIS2MDL_Magnetom_Init();
 
 /* Magnetometer periodic task */
 void LIS2MDL_Magnetom_Task(Magnetom_raw_t *pMagnetom_raw);
+
+void LIS2MDL_Data_Conversion(const Magnetom_raw_t *pMagnetom_raw, Magnetom_data_conv_t *pMagnetom_Gauss);
 
 
 #endif /* DEVICES_LIS2MDL_MAGNETOM_INC_LIS2MDL_H_ */
