@@ -18,11 +18,13 @@
 }*/
 
 
-void Update_Controller_Inputs(const IMU_raw_t *IMU_raw, const uint32_t *Pressure_raw)
+void Update_Controller_Inputs(const IMU_raw_t *pIMU_raw, const uint32_t *pPressure_raw, const Magnetom_raw_t *pMagnetom_raw, IMU_data_conv_t *pIMU_converted, float *pPressure_hPa, Magnetom_data_conv_t *pMagnetom_Gauss)
 {
-	IMU_Data_Conversion(IMU_raw, &IMU_converted); // no need for "&" for IMU_raw: from function input parameter is already received as "address"
+	IMU_Data_Conversion(pIMU_raw, pIMU_converted); // no need for "&" for IMU_raw: from function input parameter is already received as "address"
 
-	LPS22HH_Data_Conversion(Pressure_raw, &Pressure_hPa); // no need for "&" for Pressure_raw: from function input parameter is already received as "address"
+	LPS22HH_Data_Conversion(pPressure_raw, pPressure_hPa); // no need for "&" for Pressure_raw: from function input parameter is already received as "address"
+
+	LIS2MDL_Data_Conversion(pMagnetom_raw, pMagnetom_Gauss); // no need for "&" for Pressure_raw: from function input parameter is already received as "address"
 
 	/* assign BLE commands to controller "input desired" data */
 	//Assign_Controller_Inputs();

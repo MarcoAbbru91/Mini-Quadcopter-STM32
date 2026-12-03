@@ -14,6 +14,7 @@
 GLOBAL VARIABLES
 ****************************************************************************/
 Magnetom_raw_t Magnetom_raw = {0};
+Magnetom_data_conv_t Magnetom_Gauss = {0};
 
 
 
@@ -49,12 +50,17 @@ void LIS2MDL_Magnetom_Task(Magnetom_raw_t *pMagnetom_raw)
 	}
 	else
 	{
-		pMagnetom_raw->Magnetic_x_Gauss_raw = (Magnetic_Val[1] << 8) | Magnetic_Val[0];
-		pMagnetom_raw->Magnetic_y_Gauss_raw = (Magnetic_Val[3] << 8) | Magnetic_Val[2];
-		pMagnetom_raw->Magnetic_z_Gauss_raw = (Magnetic_Val[5] << 8) | Magnetic_Val[4];
+		pMagnetom_raw->Magnetic_x_raw = (Magnetic_Val[1] << 8) | Magnetic_Val[0];
+		pMagnetom_raw->Magnetic_y_raw = (Magnetic_Val[3] << 8) | Magnetic_Val[2];
+		pMagnetom_raw->Magnetic_z_raw = (Magnetic_Val[5] << 8) | Magnetic_Val[4];
 	}
 
 	//float Magnetom_x_Gauss = mx_raw * MAGNETIC_SENSITIVITY; // Keep result currently in "raw form". Convert to float only when needed to reduce CPU load
 	//float Magnetom_y_Gauss = my_raw * MAGNETIC_SENSITIVITY; // Keep result currently in "raw form". Convert to float only when needed to reduce CPU load
 	//float Magnetom_z_Gauss = mz_raw * MAGNETIC_SENSITIVITY; // Keep result currently in "raw form". Convert to float only when needed to reduce CPU load
+}
+
+void LIS2MDL_Data_Conversion(const Magnetom_raw_t *pMagnetom_raw, Magnetom_data_conv_t *pMagnetom_Gauss)
+{
+	(void)pMagnetom_Gauss;
 }

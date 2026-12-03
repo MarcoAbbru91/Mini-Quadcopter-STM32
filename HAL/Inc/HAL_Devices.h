@@ -11,11 +11,12 @@
 
 #include "LSM6DSR.h"
 #include "LPS22HH.h"
+#include "LIS2MDL.h"
 
 
 //void Devices_Init();
 
-void Update_Controller_Inputs(const IMU_raw_t *Imu_raw, const uint32_t *Pressure_raw);
+void Update_Controller_Inputs(const IMU_raw_t *pIMU_raw, const uint32_t *pPressure_raw, const Magnetom_raw_t *pMagnetom_raw, IMU_data_conv_t *pIMU_converted, float *pPressure_hPa, Magnetom_data_conv_t *pMagnetom_Gauss);
 void Update_Motor_Inputs();
 
 

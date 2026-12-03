@@ -26,10 +26,8 @@
 #include "I2C.h"
 #include "BLE.h"
 #include "hci.h"
-#include "LPS22HH.h"
-#include "LSM6DSR.h"
-#include "LIS2MDL.h"
 #include "HAL_Devices.h"
+#include "Controller.h"
 
 
 
@@ -106,7 +104,7 @@ int main(void)
 	retVal = LIS2MDL_Magnetom_Init();
 	(void)retVal;/* TODO: Add countermeasure for error return */
 	/* Initialize Simulink (flight) controller */
-	//Controller_initialize();
+	Controller_initialize();
 	/* Initialize BLE */
 	retVal = BLE_Init();
 	(void)retVal;/* TODO: Add countermeasure for error return */
@@ -181,9 +179,9 @@ int main(void)
 				SysTick_Last2ms = SysTick_Counter;
 
 				/* Update controller inputs coming from sensors and BLE */
-				Update_Controller_Inputs(&IMU_raw, &Pressure_raw);
+				Update_Controller_Inputs(&IMU_raw, &Pressure_raw, &Magnetom_raw, &IMU_converted, &Pressure_hPa, &Magnetom_Gauss);
 				/* Schedule/Execute the flight controller */
-				//Controller_step();
+				Controller_step();
 				/* Update motor inputs */
 				Update_Motor_Inputs();
 				PWM_Set(&PWM_Mot1, &PWM_Mot2, &PWM_Mot3, &PWM_Mot4);
