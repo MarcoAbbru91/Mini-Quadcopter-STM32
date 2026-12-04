@@ -21,8 +21,8 @@ Pushed on main branch
 
 In Progress
 - [ ] Complete integration of firmware and control algorithm (Simulink generated code)
+- [ ] Custom makefile (indipendent from STM32CubeIDE internal makefile)
 
 Upcoming / In pipeline
-- [ ] Custom makefile (indipendent from STM32CubeIDE internal makefile)
 - [ ] HAL layer improvement and firmware code cleanup
 - [ ] DMA configuration
