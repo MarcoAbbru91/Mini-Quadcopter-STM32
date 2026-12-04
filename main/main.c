@@ -34,8 +34,8 @@
 /****************************************************************************
 GLOBAL VARIABLES
 ****************************************************************************/
-extern uint8_t set_connectable; // TODO move it to a .h file??
-extern int connected; // TODO move it to a .h file??
+extern uint8_t set_connectable; // TODO move it to a .h file.. but need to modify middleware files from STM
+extern int connected; // TODO move it to a .h file.. but need to modify middleware files from STM
 
 
 /****************************************************************************
@@ -83,9 +83,8 @@ int main(void)
 	NVIC_EXTI_Init();
 	/* Enable Floating Point Unit */
 	Enable_FPU(); // Required for usage of "float" data type operations
-
-	__asm volatile ("cpsie i");
-
+	/* Enable interrupts */
+	//__enable_irq(); // Is not necessary, though. PRIMASK is cleared on reset, so maskable interrupts are already unmasked at this point
 	/* Initialize General-Purpose Timer */
 	Timer_Init();
 	/* Initialize GPIOs */
