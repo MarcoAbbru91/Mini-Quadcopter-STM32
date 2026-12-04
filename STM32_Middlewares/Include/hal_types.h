@@ -18,6 +18,10 @@
 
 #include <stdint.h>
 
+/* Cortex_Intrinsics.h contains Cortex-M4 interrupt-masking intrinsics (__get_PRIMASK, __set_PRIMASK,
+ * __enable_irq, __disable_irq). Is included here because hal_types.h is included by the whole BlueNRG stack (ble_list.c, etc). */
+#include "Cortex_Intrinsics.h"
+
 #ifndef NULL
 #define NULL ((void *)0)
 #endif
