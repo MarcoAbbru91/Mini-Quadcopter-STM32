@@ -74,29 +74,10 @@ void NVIC_EXTI_Init()
 	EXTI_PR = (1UL << EXTI_PR_PR4_OFFSET);
 }
 
-/* CMSIS-equivalent intrinsics, required by the BlueNRG middleware (ble_list.c),
- * since this project doesn't include ST's CMSIS device headers */
-uint32_t __get_PRIMASK(void)
-{
-	uint32_t primask;
-	__asm volatile ("MRS %0, primask" : "=r" (primask));
-	return primask;
-}
-
-void __set_PRIMASK(uint32_t primask)
-{
-	__asm volatile ("MSR primask, %0" :: "r" (primask));
-}
-
-void __enable_irq(void)
-{
-	__asm volatile ("cpsie i");
-}
-
-void __disable_irq(void)
-{
-	__asm volatile ("cpsid i");
-}
+/* The CMSIS-equivalent intrinsics (__get_PRIMASK, __set_PRIMASK, __enable_irq,
+ * __disable_irq) are now moved to Core/Inc/Cortex_Intrinsics.h as static inline functions,
+ * so that the middleware sources can see their declarations too.
+ * It was needed to solve a build error popping up after using a newer version of arm-none-eabi-gcc */
 
 /* Millisecond tick used by ble_clock.h's Clock_Time(), in place of the STM32 HAL */
 uint32_t HAL_GetTick(void)
