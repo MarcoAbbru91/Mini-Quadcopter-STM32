@@ -97,6 +97,9 @@ void Priority_IRQ(uint8_t Irq_n, uint8_t Irq_val);
 
 void NVIC_EXTI_Init();
 
+/* Millisecond tick used by ble_clock.h's Clock_Time(), in place of the STM32 HAL */
+uint32_t HAL_GetTick(void);
+
 
 
 #endif /* NVIC_EXTI_H_ */

@@ -24,9 +24,11 @@ typedef uint32_t tClockTime;
 #include "BLE.h"
 
 #define CLOCK_SECOND 1000
-#define Clock_Init() 
+#define Clock_Init()
+/* HAL_GetTick() is declared in NVIC_EXTI.h and defined in NVIC_EXTI.c */
 #define Clock_Time() HAL_GetTick()
-#define Clock_Wait () HAL_Delay()
+/* Delay_ms() is this project's blocking delay, declared in Timer.h */
+#define Clock_Wait(t) Delay_ms((float)(t))
 
 #endif /* __BLE_CLOCK_H__ */
 
