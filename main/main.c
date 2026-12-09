@@ -137,7 +137,7 @@ int main(void)
 		{
 			SysTick_Last = SysTick_Counter;
 
-			if((SysTick_Counter - SysTick_Last2ms) >= 2) // Check if 2ms are elapsed
+			if((SysTick_Last - SysTick_Last2ms) >= 2) // Check if 2ms are elapsed
 			{
 				/* The 2ms SysTick will be updated later one, after the last "2ms if-case" used for the flight controller */
 				
@@ -145,9 +145,9 @@ int main(void)
 				LSM6DSR_IMU_Task(&IMU_raw); // 2ms task
 			}
 
-			if((SysTick_Counter - SysTick_Last20ms) >= 20) // Check if 20ms are elapsed
+			if((SysTick_Last - SysTick_Last20ms) >= 20) // Check if 20ms are elapsed
 			{
-				SysTick_Last20ms = SysTick_Counter;
+				SysTick_Last20ms = SysTick_Last;
 
 				/* The magnetometer mainly provides a slow absolute heading reference for yaw. 
 				   20ms is a reasonable scheduling time, since the Earth’s magnetic field does not change rapidly. Furthermore, the magnetometer itself usually has lower bandwidth than IMU's one */
@@ -156,9 +156,9 @@ int main(void)
 				LPS22HH_Pressure_Task(&Pressure_raw); // 20ms task
 			}
 
-			if((SysTick_Counter - SysTick_Last10ms) >= 10) // Check if 10ms are elapsed
+			if((SysTick_Last - SysTick_Last10ms) >= 10) // Check if 10ms are elapsed
 			{
-				SysTick_Last10ms = SysTick_Counter;
+				SysTick_Last10ms = SysTick_Last;
 
 				if (HCI_ProcessEvent)
 				{
@@ -173,9 +173,9 @@ int main(void)
 				}
 			}
 
-			if((SysTick_Counter - SysTick_Last2ms) >= 2) // Check if 2ms are elapsed
+			if((SysTick_Last - SysTick_Last2ms) >= 2) // Check if 2ms are elapsed
 			{
-				SysTick_Last2ms = SysTick_Counter;
+				SysTick_Last2ms = SysTick_Last;
 
 				/* Update controller inputs coming from sensors and BLE */
 				Update_Controller_Inputs(&IMU_raw, &Pressure_raw, &Magnetom_raw, &IMU_converted, &Pressure_hPa, &Magnetom_Gauss);
