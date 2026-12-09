@@ -7,6 +7,7 @@
 
 
 #include "Sensor_service.h"
+#include "HAL_Devices.h"
 
 
 /****************************************************************************
@@ -256,8 +257,8 @@ void setConnectable(void)
 /* This function is called when there is a LE Connection Complete event */
 static void GAP_ConnectionComplete_CB(uint8_t addr[6], uint16_t handle)
 {
-	(void)addr;
-	(void)handle;
+	(void)addr;   // Parameter not used. Avoid warning
+	(void)handle; // Parameter not used. Avoid warning
 
 	connected = TRUE;
 }
@@ -266,11 +267,12 @@ static void GAP_ConnectionComplete_CB(uint8_t addr[6], uint16_t handle)
 static void GAP_DisconnectionComplete_CB(void)
 {
 	connected = FALSE;
-	/* Make the device connectable again. */
+
+	/* Stop PWM/Motors */
+	Stop_Motors();
+
+	/* Make the device connectable again */ 
 	set_connectable = TRUE;
-
-	/* TODO stop PWM/Motors */
-
 }
 
 /* This function is called when there is a change on the gatt attribute */
