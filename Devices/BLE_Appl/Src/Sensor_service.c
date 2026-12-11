@@ -32,6 +32,9 @@ volatile uint32_t HCI_ProcessEvent = 0UL;
 uint8_t bdaddr[6] = {0};
 
 
+BLE_RC_t BLE_RC = {0};
+
+
 int connected = FALSE;
 uint8_t set_connectable = TRUE;
 
@@ -267,17 +270,28 @@ static void GAP_ConnectionComplete_CB(uint8_t addr[6], uint16_t handle)
 static void GAP_DisconnectionComplete_CB(void)
 {
 	connected = FALSE;
+	BLE_RC.throttle = 0;
+	BLE_RC.armed = 0;
 
 	/* Stop PWM/Motors */
 	Stop_Motors();
 
-	/* Make the device connectable again */ 
+	/* Make the device connectable again */
 	set_connectable = TRUE;
 }
 
 /* This function is called when there is a change on the gatt attribute */
 static void Attribute_Modified_CB(uint16_t attr_handle, uint8_t * att_data, uint8_t data_length)
 {
+	if (attr_handle == MaxCharHandle + 1 && data_length == 7) // The +1 is there because the value attribute comes right after the declaration handle that aci_gatt_add_char returns
+    {
+        BLE_RC.yaw      = att_data[1];
+        BLE_RC.throttle = att_data[2];
+        BLE_RC.roll     = att_data[3];
+        BLE_RC.pitch    = att_data[4];
+        BLE_RC.armed    = (att_data[6] & CMD_ARM) ? 1 : 0;
+        BLE_RC.last_rx_ms = HAL_GetTick();
+    }
 
 }
 
@@ -321,7 +335,7 @@ void HCI_Event_CB(void *pckt)
 		break;
 
 		default:
-			// added to avoid warning
+			// needed mainly to avoid warning
 			break;
 	}
 }

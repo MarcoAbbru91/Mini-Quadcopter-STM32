@@ -58,6 +58,8 @@ do {\
 #define NAME_DRN 'M','A','R','C', 'O', '9', '1'
 
 
+#define CMD_ARM       0x04
+
 
 /****************************************************************************
 GLOBAL VARIABLES
@@ -65,13 +67,33 @@ GLOBAL VARIABLES
 extern volatile uint32_t HCI_ProcessEvent;
 extern uint8_t bdaddr[6];
 
-typedef struct
-{
-	int8_t roll;   // -100 .. 100
-	int8_t pitch;  // -100 .. 100
-	int8_t yaw;    // -100 .. 100
-} BLE_AttitudeCmd_t;
 
+extern uint8_t set_connectable;
+extern int connected;
+
+
+
+/* 7-bytes packet structure of the command sent by the BLE App/Joystick
+   Source: https://github.com/STMicroelectronics/STBLEDrone_iOS (source code of the STM32 app) --> TODO double check and be 100% sure that this GitHub source code from where I took the below table is exactly the one used by the Drone App I installed */
+/*******************************************************************************
+ | Byte	 |  Meaning	        |  Values                                           |
+  ------------------------------------------------------------------------------
+ |  0	 |  unused          |  (trim-step index)	0                           |
+ |  1	 |  yaw	            |  from 64 to 192, centred on 128                   |
+ |  2	 |  throttle	    |  0 (not move) up to 128                           |
+ |  3	 |  roll	        |  from 64 to 192, centred on 128                   |
+ |  4	 |  pitch	        |  from 64 to 192, centred on 128                   |
+ |  5	 |  unused	        |  0                                                |
+ |  6	 |  command/flags	|  0x04 = armed, 0x00 = disarmed, 0x02 = calibrate  |
+********************************************************************************/
+
+typedef struct {
+    volatile uint8_t  yaw, throttle, roll, pitch;   /* Each of them is one byte size */
+    volatile uint8_t  armed;                        /* Byte 6 (starts from 0) */
+    volatile uint32_t last_rx_ms;
+} BLE_RC_t;
+
+extern BLE_RC_t BLE_RC;
 
 
 /****************************************************************************

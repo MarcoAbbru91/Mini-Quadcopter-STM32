@@ -34,8 +34,7 @@
 /****************************************************************************
 GLOBAL VARIABLES
 ****************************************************************************/
-extern uint8_t set_connectable; // TODO move it to a .h file.. but need to modify middleware files from STM
-extern int connected; // TODO move it to a .h file.. but need to modify middleware files from STM
+
 
 
 /****************************************************************************
@@ -167,7 +166,7 @@ int main(void)
 				}
 				if (set_connectable)
 				{
-					//Now update the BLE advertise data and make the board connectable
+					/* Now update the BLE advertise data and make the board connectable */
 					setConnectable();
 					set_connectable = FALSE;
 				}
@@ -175,7 +174,7 @@ int main(void)
 
 			if((SysTick_Last - SysTick_Last2ms) >= 2) // Check if 2ms are elapsed
 			{
-				SysTick_Last2ms = SysTick_Last;
+				SysTick_Last2ms = SysTick_Last; // TODO: SysTick_Last2ms += 2 to avoid drift?????? Understand real benefits before
 
 				/* Update controller inputs coming from sensors and BLE */
 				Update_Controller_Inputs(&IMU_raw, &Pressure_raw, &Magnetom_raw, &IMU_converted, &Pressure_hPa, &Magnetom_Gauss);
