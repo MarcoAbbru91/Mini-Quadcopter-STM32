@@ -10,8 +10,12 @@
 
 
 #define MAX_ALT_M    2.0f // Set max "target" height to 2 meters. But considering that I am keeping the App's default sensitivity, throttle can only reache about 0.5, so the highest target can be about 1 meter
-
 static float p0_hPa = 982.0f; // Ground reference pressure in Stuttgart
+
+#define MAX_TILT_RAD 0.35f // Max desired roll/pitch angle at full stick deflection: 0.35 rad = ~20 deg. With the App's default sensitivity (stick reaches about +-0.5) the max is about +-10 deg
+
+#define HOVER_FF_RADPS   756.5f   // Equal to "Hover_FeedForward" used in Quadcopter_Commands.m and consequently in the Simulink model
+#define OMEGA_MAX_RADPS  1400.0f  // motor speed at 100% PWM (value taken over from the simulation. TODO verify on real HW)
 
 
 
@@ -29,8 +33,8 @@ static inline void Assign_Controller_Inputs(float throttle, float yaw, float rol
 {
 	// "minus" signs below to keep the NED (North-East-Down) convention used also in the Simulink model (i.e. "-X" meters altitude would mean "+X" meters up)
 	rtU.des_Altitude   = ((-throttle) * MAX_ALT_M); // "throttle" has no meas units, it just gives the info about how the joystick was "pushed"
-  	rtU.des_Roll       = roll;
-  	rtU.des_Pitch      = pitch;
+  	rtU.des_Roll       = roll  * MAX_TILT_RAD; // Stick -1..1 -> desired angle in radians (the controller expects radians)
+  	rtU.des_Pitch      = pitch * MAX_TILT_RAD; // Stick -1..1 -> desired angle in radians (the controller expects radians)
   	rtU.des_Yaw        = yaw;
   	rtU.meas_Roll      = IMU_meas_converted.Gyroscope_x_radps;
   	rtU.meas_Pitch     = IMU_meas_converted.Gyroscope_y_radps;
@@ -88,22 +92,31 @@ uint8_t Update_Controller_Inputs(const IMU_raw_t *pIMU_raw, const uint32_t *pPre
 	return Motors_Enabled;
 }
 
+static float Speed_To_PWM(float omega)
+{
+    float speed = -omega;   // convention is NED, i.e. negative speed = lift
+    if (speed < 0.0f)            speed = 0.0f;
+    if (speed > OMEGA_MAX_RADPS) speed = OMEGA_MAX_RADPS;
+
+	/* The drone is using brushed DC motors. A brushed DC motor's steady-state speed is roughly proportional to its voltage, and therefore to the PWM duty cycle
+	   %PWM = 100 · speed / OMEGA_MAX, where OMEGA_MAX is the motor speed at 100 % duty */
+	float PWM_Percent = 100.0f * speed / OMEGA_MAX_RADPS;
+    
+	return PWM_Percent;
+}
+
 void Update_Motor_PWM(float *PWM_Mot1, float *PWM_Mot2, float *PWM_Mot3, float *PWM_Mot4)
 {
-	/* Convert controller outputs (thrust, roll, pitch, yaw) into PWM values */
-	//PWM_Mot1 = ;
-	//PWM_Mot2 = ;
-	//PWM_Mot3 = ;
-	//PWM_Mot4 = ;
+	const float T = rtY.Thrust;
+	const float R = rtY.Roll;
+	const float P = rtY.Pitch;
+	const float Y = rtY.Yaw;
 
-	if(*PWM_Mot1 > 100.0f) *PWM_Mot1 = 100.0f;
-	if(*PWM_Mot1 < 0.0f)   *PWM_Mot1 = 0.0f;
-	if(*PWM_Mot2 > 100.0f) *PWM_Mot2 = 100.0f;
-	if(*PWM_Mot2 < 0.0f)   *PWM_Mot2 = 0.0f;
-	if(*PWM_Mot3 > 100.0f) *PWM_Mot3 = 100.0f;
-	if(*PWM_Mot3 < 0.0f)   *PWM_Mot3 = 0.0f;
-	if(*PWM_Mot4 > 100.0f) *PWM_Mot4 = 100.0f;
-	if(*PWM_Mot4 < 0.0f)   *PWM_Mot4 = 0.0f;
+	/* Convert controller outputs (thrust, roll, pitch, yaw) into PWM values */
+	*PWM_Mot1 = Speed_To_PWM(-HOVER_FF_RADPS + 0.5f * (T - R - P - Y)); // Among the parenthesis is the calculation of omega, which takes into account the feedforward term and the motor mixing algorithm
+	*PWM_Mot2 = Speed_To_PWM(-HOVER_FF_RADPS + 0.5f * (T + R - P + Y)); // Among the parenthesis is the calculation of omega, which takes into account the feedforward term and the motor mixing algorithm
+	*PWM_Mot3 = Speed_To_PWM(-HOVER_FF_RADPS + 0.5f * (T + R + P - Y)); // Among the parenthesis is the calculation of omega, which takes into account the feedforward term and the motor mixing algorithm
+	*PWM_Mot4 = Speed_To_PWM(-HOVER_FF_RADPS + 0.5f * (T - R + P + Y)); // Among the parenthesis is the calculation of omega, which takes into account the feedforward term and the motor mixing algorithm
 
 	/* Set new PWM values, i.e. update timers' values. Update average voltage sent to the DC motors */
 	TIM4_CCR1 = (uint16_t)((*PWM_Mot1 * MAX_DC) / 100.0f); // PWM_Mot : 100 = DC(CCRx) : MAX_DC
