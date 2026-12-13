@@ -27,14 +27,15 @@ static float p0_hPa = 982.0f; // Ground reference pressure in Stuttgart
 
 static inline void Assign_Controller_Inputs(float throttle, float yaw, float roll, float pitch, IMU_data_conv_t IMU_meas_converted, float Altitude_m, Magnetom_data_conv_t Magnetom_meas_converted)
 {
-	rtU.des_Altitude   = throttle * MAX_ALT_M; // "throttle" has no meas units, it just gives the info about how the joystick was "pushed"
+	// "minus" signs below to keep the NED (North-East-Down) convention used also in the Simulink model (i.e. "-X" meters altitude would mean "+X" meters up)
+	rtU.des_Altitude   = ((-throttle) * MAX_ALT_M); // "throttle" has no meas units, it just gives the info about how the joystick was "pushed"
   	rtU.des_Roll       = roll;
   	rtU.des_Pitch      = pitch;
   	rtU.des_Yaw        = yaw;
   	rtU.meas_Roll      = IMU_meas_converted.Gyroscope_x_radps;
   	rtU.meas_Pitch     = IMU_meas_converted.Gyroscope_y_radps;
   	rtU.meas_Yawl      = IMU_meas_converted.Gyroscope_z_radps;
-  	rtU.meas_Z_baro    = Altitude_m;
+  	rtU.meas_Z_baro    = (-Altitude_m);
 	rtU.meas_accel_X   = IMU_meas_converted.Accelerom_x_mps2;
 	rtU.meas_accel_Y   = IMU_meas_converted.Accelerom_y_mps2;
 	rtU.meas_accel_Z   = IMU_meas_converted.Accelerom_z_mps2;
