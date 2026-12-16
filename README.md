@@ -1,7 +1,8 @@
 # Mini-quadcopter with STM32
 Mini quadcopter with STM32 microcontroller, featuring bare-metal firmware in C-code (no libraries, no CMSIS or HAL from STM32 - only direct register programming) and control algorithm developed with Matlab/Simulink.
 
-⏸️ Project Status: !! Temporarily paused since August due to the birth of my second child !! ⏸️
+🚧 Project Status: Final testing on real drone HW <br />
+(The project was temporarily paused for around 3 months due to the birth of my second child)
 
 Pushed on main branch
 - [x] Initial implementation of:
@@ -18,9 +19,10 @@ Pushed on main branch
 - [X] BLE module integration
 - [X] Controller implementation and tuning (PIDs, AHRS filter and Kalman filter) in Simulink
 - [X] Addition of magnetometer sensors in the system, together with its I2C driver
+- [X] Complete integration of firmware and control algorithm (Simulink generated code)
 
 In Progress
-- [ ] Complete integration of firmware and control algorithm (Simulink generated code)
+- [ ] Final testing on real drone HW (bugfixing/improvements)
 - [ ] Custom makefile (indipendent from STM32CubeIDE internal makefile)
 
 Upcoming / In pipeline
