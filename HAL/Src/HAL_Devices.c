@@ -14,6 +14,14 @@ static float p0_hPa = 982.0f; // Ground reference pressure in Stuttgart
 
 #define MAX_TILT_RAD 0.35f // Max desired roll/pitch angle at full stick deflection: 0.35 rad = ~20 deg. With the App's default sensitivity (stick reaches about +-0.5) the max is about +-10 deg
 
+
+////* TODO remove the following three parameters as soon as the Simulink controller is updated *////
+#define MAX_YAW_RATE_RADPS   1.57f        // Turn rate at full stick deflection: 1.57 rad/s = 90 deg/s
+#define CONTROL_LOOP_PERIOD  0.002f       // Period of the control loop in main.c (2ms)
+#define PI                   3.14f
+
+static float Yaw_Setpoint_rad = 0.0f;    // Desired heading passed to the controller
+
 #define HOVER_FF_RADPS   756.5f   // Equal to "Hover_FeedForward" used in Quadcopter_Commands.m and consequently in the Simulink model
 #define OMEGA_MAX_RADPS  1400.0f  // motor speed at 100% PWM (value taken over from the simulation. TODO verify on real HW)
 
@@ -32,10 +40,10 @@ static float p0_hPa = 982.0f; // Ground reference pressure in Stuttgart
 static inline void Assign_Controller_Inputs(float throttle, float yaw, float roll, float pitch, IMU_data_conv_t IMU_meas_converted, float Altitude_m, Magnetom_data_conv_t Magnetom_meas_converted)
 {
 	// "minus" signs below to keep the NED (North-East-Down) convention used also in the Simulink model (i.e. "-X" meters altitude would mean "+X" meters up)
-	rtU.des_Altitude   = ((-throttle) * MAX_ALT_M); // "throttle" has no meas units, it just gives the info about how the joystick was "pushed"
-  	rtU.des_Roll       = roll  * MAX_TILT_RAD; // Stick -1..1 -> desired angle in radians (the controller expects radians)
-  	rtU.des_Pitch      = pitch * MAX_TILT_RAD; // Stick -1..1 -> desired angle in radians (the controller expects radians)
-  	rtU.des_Yaw        = yaw;
+	rtU.des_Altitude   = ((-throttle) * MAX_ALT_M);            // "throttle" has no meas units, it just gives the info about how the joystick was "pushed"
+  	rtU.des_Roll       = roll  * MAX_TILT_RAD;                 // Stick -1..1 -> desired angle in radians (the controller expects radians)
+  	rtU.des_Pitch      = pitch * MAX_TILT_RAD;                 // Stick -1..1 -> desired angle in radians (the controller expects radians)
+  	rtU.des_Yaw        = yaw;                                  // Already a heading in radians (see Update_Controller_Inputs)
   	rtU.meas_Roll      = IMU_meas_converted.Gyroscope_x_radps;
   	rtU.meas_Pitch     = IMU_meas_converted.Gyroscope_y_radps;
   	rtU.meas_Yawl      = IMU_meas_converted.Gyroscope_z_radps;
@@ -55,8 +63,8 @@ uint8_t Update_Controller_Inputs(const IMU_raw_t *pIMU_raw, const uint32_t *pPre
     float yaw;
     float roll;
     float pitch;
-	uint8_t Motors_Enabled;
 	float Altitude_m;
+	uint8_t Motors_Enabled;
 
 	IMU_Data_Conversion(pIMU_raw, pIMU_converted); // no need for "&" for IMU_raw: from function input parameter is already received as "address"
 
@@ -71,20 +79,40 @@ uint8_t Update_Controller_Inputs(const IMU_raw_t *pIMU_raw, const uint32_t *pPre
 	{
     	//Stop_Motors();
 		thr   = 0;
-		yaw   = 0;
 		roll  = 0;
 		pitch = 0;
 		Motors_Enabled = MOTORS_STOPPED;
 		/* The function "Stop_Motors" is now called from one place only, i.e. in the while(1) */
+
+		/* While disarmed, the heading setpoint follows the current estimated heading.
+		   At arming the drone therefore holds the heading it has, instead of turning towards heading 0.
+		   rtDW.yaw_prev is the persistent state of the AHRS_Complementary_Filter (MATLAB Function block in Simulink):
+		   after each Controller_step() it holds the filtered yaw estimate.
+		   TODO: replace with a dedicated outport when the Simulink yaw controller is updated (internal names can change after regenerating code) */
+		Yaw_Setpoint_rad = rtDW.yaw_prev;
 	}
 	else
 	{
-    	thr   = pBLE_RC->throttle / 255.0f;               /*  0..1 */
-    	yaw   = ((int16_t)pBLE_RC->yaw   - 128) / 128.0f; /* -1..1 */
-    	roll  = ((int16_t)pBLE_RC->roll  - 128) / 128.0f; /* -1..1 */
-    	pitch = ((int16_t)pBLE_RC->pitch - 128) / 128.0f; /* -1..1 */
+		float yaw_stick;
+
+    	thr       = pBLE_RC->throttle / 255.0f;               /*  0..1 */
+    	yaw_stick = ((int16_t)pBLE_RC->yaw   - 128) / 128.0f; /* -1..1 */
+    	roll      = ((int16_t)pBLE_RC->roll  - 128) / 128.0f; /* -1..1 */
+    	pitch     = ((int16_t)pBLE_RC->pitch - 128) / 128.0f; /* -1..1 */
 		Motors_Enabled = MOTORS_RUNNING;
+
+		/* Currently the Simulink controller expects an absolute heading, i.e. des_Yaw, in radiants.
+		   TODO: change controller so that the yaw stick on the BLE Drone App sets a turn/yaw rate.
+           
+		   As a temporary fix, in firmware I integrate the stick into a heading setpoint (I will then remove this integration).
+		   With yaw stick changed in the App, integrate it into the heading setpoint. With stick centered -> heading is held */
+		Yaw_Setpoint_rad += yaw_stick * MAX_YAW_RATE_RADPS * CONTROL_LOOP_PERIOD;
+		/* Keep the setpoint within +-pi (the controller wraps the error anyway, this avoids growing float values) */
+		if (Yaw_Setpoint_rad >  PI) Yaw_Setpoint_rad -= 2.0f * PI;
+		if (Yaw_Setpoint_rad < -PI) Yaw_Setpoint_rad += 2.0f * PI;
 	}
+
+	yaw = Yaw_Setpoint_rad;
 
 	/* assign BLE commands to controller "input desired" data */
 	Assign_Controller_Inputs(thr, yaw, roll, pitch, *pIMU_converted, Altitude_m, *pMagnetom_Gauss); // Can pass by value, I will not modify the passed parameters
