@@ -12,12 +12,20 @@
 #include "LSM6DSR.h"
 #include "LPS22HH.h"
 #include "LIS2MDL.h"
+#include "Sensor_service.h"
+
+
+
+#define MOTORS_STOPPED   0x00
+#define MOTORS_RUNNING   0x01
+
 
 
 //void Devices_Init();
 
-void Update_Controller_Inputs(const IMU_raw_t *pIMU_raw, const uint32_t *pPressure_raw, const Magnetom_raw_t *pMagnetom_raw, IMU_data_conv_t *pIMU_converted, float *pPressure_hPa, Magnetom_data_conv_t *pMagnetom_Gauss);
-void Update_Motor_Inputs();
+uint8_t Update_Controller_Inputs(const IMU_raw_t *pIMU_raw, const uint32_t *pPressure_raw, const Magnetom_raw_t *pMagnetom_raw, IMU_data_conv_t *pIMU_converted, float *pPressure_hPa, Magnetom_data_conv_t *pMagnetom_Gauss, BLE_RC_t *pBLE_RC);
+void Update_Motor_PWM(float *PWM_Mot1, float *PWM_Mot2, float *PWM_Mot3, float *PWM_Mot4);
+void Stop_Motors();
 
 
 #endif /* HAL_INC_HAL_DEVICES_H_ */

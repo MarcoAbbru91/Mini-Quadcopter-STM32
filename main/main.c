@@ -34,8 +34,7 @@
 /****************************************************************************
 GLOBAL VARIABLES
 ****************************************************************************/
-extern uint8_t set_connectable; // TODO move it to a .h file.. but need to modify middleware files from STM
-extern int connected; // TODO move it to a .h file.. but need to modify middleware files from STM
+
 
 
 /****************************************************************************
@@ -69,6 +68,7 @@ static inline void Enable_FPU(void)
 int main(void)
 {
 	uint8_t retVal;
+	uint8_t Motors_Enabled = MOTORS_STOPPED;
 	static uint32_t SysTick_Last     = 0U;
 	static uint32_t SysTick_Last2ms  = 0U;
 	static uint32_t SysTick_Last10ms = 0U;
@@ -101,12 +101,12 @@ int main(void)
 	LSM6DSR_IMU_Init();
 	/* Initialize magnetometer sensor */
 	retVal = LIS2MDL_Magnetom_Init();
-	(void)retVal;/* TODO: Add countermeasure for error return */
+	(void)retVal; // TODO: Add countermeasure for error return
 	/* Initialize Simulink (flight) controller */
 	Controller_initialize();
 	/* Initialize BLE */
 	retVal = BLE_Init();
-	(void)retVal;/* TODO: Add countermeasure for error return */
+	(void)retVal; // TODO: Add countermeasure for error return
 
 
 
@@ -167,7 +167,7 @@ int main(void)
 				}
 				if (set_connectable)
 				{
-					//Now update the BLE advertise data and make the board connectable
+					/* Now update the BLE advertise data and make the board connectable */
 					setConnectable();
 					set_connectable = FALSE;
 				}
@@ -175,15 +175,22 @@ int main(void)
 
 			if((SysTick_Last - SysTick_Last2ms) >= 2) // Check if 2ms are elapsed
 			{
-				SysTick_Last2ms = SysTick_Last;
+				SysTick_Last2ms = SysTick_Last; // TODO: SysTick_Last2ms += 2 to avoid drift?????? Understand real benefits before
 
 				/* Update controller inputs coming from sensors and BLE */
-				Update_Controller_Inputs(&IMU_raw, &Pressure_raw, &Magnetom_raw, &IMU_converted, &Pressure_hPa, &Magnetom_Gauss);
-				/* Schedule/Execute the flight controller */
+				Motors_Enabled = Update_Controller_Inputs(&IMU_raw, &Pressure_raw, &Magnetom_raw, &IMU_converted, &Pressure_hPa, &Magnetom_Gauss, &BLE_RC);
+				/* Schedule/Execute the flight controller (PIDs, AHRS complementary filter and Kalman filter)*/
 				Controller_step();
-				/* Update motor inputs */
-				Update_Motor_Inputs();
-				PWM_Set(&PWM_Mot1, &PWM_Mot2, &PWM_Mot3, &PWM_Mot4);
+				if(Motors_Enabled == MOTORS_RUNNING)
+				{
+					/* Update PWM -> input voltage for the DC motors */
+					Update_Motor_PWM(&PWM_Mot1, &PWM_Mot2, &PWM_Mot3, &PWM_Mot4);
+				}
+				else 
+				{
+					Stop_Motors();
+					// TODO check if I have to reset also the integrator part of the PIDs.. saw something similar on another project in GitHub
+				}
 			}
 		}
 	}

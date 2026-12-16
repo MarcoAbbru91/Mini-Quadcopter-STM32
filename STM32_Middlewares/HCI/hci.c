@@ -92,6 +92,8 @@ int HCI_verify(const tHciDataPacket * hciReadPacket)
   return 0;      
 }
 
+
+////////* Functions below are replaced with custom functions *////////
 /////**
 //// * @brief  This function is called when there is a LE Connection Complete event.
 //// * @param  uint8_t addr[6] Address of peer device
