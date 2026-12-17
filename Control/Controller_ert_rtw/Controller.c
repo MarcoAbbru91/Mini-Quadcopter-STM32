@@ -7,9 +7,9 @@
  *
  * Code generated for Simulink model 'Controller'.
  *
- * Model version                  : 2.484
+ * Model version                  : 2.489
  * Simulink Coder version         : 26.1 (R2026a) 20-Nov-2025
- * C/C++ source code generated on : Wed Dec  2 09:55:27 2026
+ * C/C++ source code generated on : Thu Dec 17 10:36:00 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex-M
@@ -183,7 +183,7 @@ void Controller_step(void)
    *  Constant: '<S2>/Derivative'
    *  DiscreteTransferFcn: '<S1>/Discrete Transfer Fcn'
    */
-  rtb_Product1 = 0.00626F * rtDW.DiscreteTransferFcn_states * 105.0F;
+  rtb_Product1 = 0.012578449F * rtDW.DiscreteTransferFcn_states * 105.0F;
 
   /* MATLAB Function: '<S4>/AHRS_Complementary_Filter' incorporates:
    *  Constant: '<S4>/Constant1'
@@ -214,10 +214,10 @@ void Controller_step(void)
   roll_acc_est_tmp = rtU.meas_Pitch * rtb_Err_Pitch + rtU.meas_Yawl *
     rtDW.cphi_p;
   rtDW.roll_acc_est = ((roll_acc_est_tmp * tanf(rtDW.pitch_prev) + rtU.meas_Roll)
-                       * 0.001F + rtDW.roll_prev) * 0.98F + 0.01999998F *
+                       * 0.002F + rtDW.roll_prev) * 0.96F + 0.04000002F *
     rtDW.roll_acc_est;
   rtDW.pitch_acc_est = ((rtU.meas_Pitch * rtDW.cphi_p - rtU.meas_Yawl *
-    rtb_Err_Pitch) * 0.001F + rtDW.pitch_prev) * 0.98F + 0.01999998F *
+    rtb_Err_Pitch) * 0.002F + rtDW.pitch_prev) * 0.96F + 0.04000002F *
     rtDW.pitch_acc_est;
   cphi_tmp_0 = cosf(rtDW.roll_acc_est);
   sphi = sinf(rtDW.roll_acc_est);
@@ -231,10 +231,10 @@ void Controller_step(void)
     rtDW.yaw_prev_not_empty = true;
   }
 
-  rtb_Err_Pitch = roll_acc_est_tmp / cosf(rtDW.pitch_prev) * 0.001F +
+  rtb_Err_Pitch = roll_acc_est_tmp / cosf(rtDW.pitch_prev) * 0.002F +
     rtDW.yaw_prev;
-  rtDW.cphi_p = rt_atan2f_snf(0.98F * sinf(rtb_Err_Pitch) + 0.01999998F * sinf
-    (cphi), 0.98F * cosf(rtb_Err_Pitch) + 0.01999998F * cosf(cphi));
+  rtDW.cphi_p = rt_atan2f_snf(0.96F * sinf(rtb_Err_Pitch) + 0.04000002F * sinf
+    (cphi), 0.96F * cosf(rtb_Err_Pitch) + 0.04000002F * cosf(cphi));
   rtDW.roll_prev = rtDW.roll_acc_est;
   rtDW.pitch_prev = rtDW.pitch_acc_est;
   rtDW.yaw_prev = rtDW.cphi_p;
@@ -262,11 +262,11 @@ void Controller_step(void)
    *  Inport: '<Root>/meas_Z_baro'
    */
   rtDW.A[0] = 1.0F;
-  rtDW.A[3] = 0.001F;
-  rtDW.A[6] = -5.0000006E-7F;
+  rtDW.A[3] = 0.002F;
+  rtDW.A[6] = -2.0000002E-6F;
   rtDW.A[1] = 0.0F;
   rtDW.A[4] = 1.0F;
-  rtDW.A[7] = -0.001F;
+  rtDW.A[7] = -0.002F;
   rtDW.A[2] = 0.0F;
   rtDW.A[5] = 0.0F;
   rtDW.A[8] = 1.0F;
@@ -283,8 +283,8 @@ void Controller_step(void)
   rtDW.K[2] = sphi;
   rtDW.K[1] = cphi_tmp_0;
   rtDW.K[0] = roll_acc_est_tmp;
-  rtDW.fv[0] = 5.0000006E-7F * rtb_Err_Pitch;
-  rtDW.fv[1] = 0.001F * rtb_Err_Pitch;
+  rtDW.fv[0] = 2.0000002E-6F * rtb_Err_Pitch;
+  rtDW.fv[1] = 0.002F * rtb_Err_Pitch;
   rtDW.fv[2] = 0.0F * rtb_Err_Pitch;
   for (i = 0; i < 3; i++) {
     rtDW.x[i] = rtDW.K[i] + rtDW.fv[i];
@@ -323,15 +323,15 @@ void Controller_step(void)
     rtDW.A_c[3 * i] = roll_acc_est_tmp;
   }
 
-  rtDW.A[0] = 2.5000008E-15F;
-  rtDW.A[3] = 5.0000013E-12F;
+  rtDW.A[0] = 4.0000013E-14F;
+  rtDW.A[3] = 4.000001E-11F;
   rtDW.A[6] = 0.0F;
-  rtDW.A[1] = 5.0000013E-12F;
-  rtDW.A[4] = 1.0000002E-8F;
+  rtDW.A[1] = 4.000001E-11F;
+  rtDW.A[4] = 4.0000007E-8F;
   rtDW.A[7] = 0.0F;
   rtDW.A[2] = 0.0F;
   rtDW.A[5] = 0.0F;
-  rtDW.A[8] = 4.0000006E-5F;
+  rtDW.A[8] = 8.000001E-5F;
   for (i = 0; i < 9; i++) {
     rtDW.P_h[i] = rtDW.A_c[i] + rtDW.A[i];
   }
@@ -455,14 +455,14 @@ void Controller_step(void)
   /* Update for DiscreteTransferFcn: '<S1>/Discrete Transfer Fcn' incorporates:
    *  MATLAB Function: '<S4>/Kalman Filter'
    */
-  rtDW.DiscreteTransferFcn_states = rtDW.x[1] - -0.9937F *
+  rtDW.DiscreteTransferFcn_states = rtDW.x[1] - -0.9874216F *
     rtDW.DiscreteTransferFcn_states;
 
   /* Update for DiscreteIntegrator: '<S90>/Filter' */
-  rtDW.Filter_DSTATE += 0.001F * rtDW.roll_acc_est;
+  rtDW.Filter_DSTATE += 0.002F * rtDW.roll_acc_est;
 
   /* Update for DiscreteIntegrator: '<S38>/Filter' */
-  rtDW.Filter_DSTATE_f += 0.001F * rtDW.pitch_acc_est;
+  rtDW.Filter_DSTATE_f += 0.002F * rtDW.pitch_acc_est;
 
   /* Outport: '<Root>/Thrust' incorporates:
    *  Constant: '<S2>/Proportional'

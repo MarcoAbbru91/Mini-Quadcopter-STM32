@@ -20,7 +20,7 @@ Hover_FeedForward = sqrt((M*g)/(4*Kf)); % Hover feedforward scaling term
 %% Model Simulation %%
 
 % Sample time / Scheduler (1ms)
-Ts = 0.001;
+Ts = 0.002;
 % Simulation time
 T = 50;
 % Simulation steps
@@ -113,8 +113,16 @@ P_Thrust = 110; % Proportional term
 D_Thrust = 105; % Derivative term
 % I term = 0
 
-% AHRS estimator coefficient
-alfa_coeff = 0.98; % High alfa means more gyro reliance, but allows slower correction of long-term gyro drift from the accelerometer sensor
+
+% Compute parameters for the filter used for the altitude velocity estimation
+tau_vel = 0.158;                    % velocity filter
+altitude_vel   = exp(-Ts/tau_vel);  % at Ts = 2ms
+% Compute parameters for the filter used by the sensor model
+tau_barom = 0.0032;                   % barometer filter
+altitude_baro   = exp(-Ts/tau_barom);  % at Ts = 2ms
+
+% AHRS estimator coefficient (its time constant is equal to α·Ts/(1−α) )
+alfa_coeff = 0.96; % High alfa means more gyro reliance, but allows slower correction of long-term gyro drift from the accelerometer sensor
 
 % Start simulation
 simOut = sim("Quadcopter_Model.slx")
