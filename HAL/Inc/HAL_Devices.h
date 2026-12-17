@@ -15,10 +15,21 @@
 #include "Sensor_service.h"
 
 
-
+/****************************************************************************
+DEFINES
+****************************************************************************/
 #define MOTORS_STOPPED   0x00
 #define MOTORS_RUNNING   0x01
 
+
+
+/****************************************************************************
+GLOBAL VARIABLES
+****************************************************************************/
+extern float PWM_Mot1;
+extern float PWM_Mot2;
+extern float PWM_Mot3;
+extern float PWM_Mot4;
 
 
 //void Devices_Init();

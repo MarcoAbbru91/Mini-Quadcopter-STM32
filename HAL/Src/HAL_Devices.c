@@ -9,6 +9,10 @@
 #include "Controller.h"
 
 
+
+/****************************************************************************
+DEFINES
+****************************************************************************/
 #define MAX_ALT_M    2.0f // Set max "target" height to 2 meters. But considering that I am keeping the App's default sensitivity, throttle can only reache about 0.5, so the highest target can be about 1 meter
 static float p0_hPa = 982.0f; // Ground reference pressure in Stuttgart
 
@@ -24,6 +28,15 @@ static float Yaw_Setpoint_rad = 0.0f;    // Desired heading passed to the contro
 
 #define HOVER_FF_RADPS   756.5f   // Equal to "Hover_FeedForward" used in Quadcopter_Commands.m and consequently in the Simulink model
 #define OMEGA_MAX_RADPS  1400.0f  // motor speed at 100% PWM (value taken over from the simulation. TODO verify on real HW)
+
+
+/****************************************************************************
+GLOBAL VARIABLES
+****************************************************************************/
+float PWM_Mot1 = 0.0f;
+float PWM_Mot2 = 0.0f;
+float PWM_Mot3 = 0.0f;
+float PWM_Mot4 = 0.0f;
 
 
 

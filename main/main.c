@@ -179,8 +179,10 @@ int main(void)
 
 				/* Update controller inputs coming from sensors and BLE */
 				Motors_Enabled = Update_Controller_Inputs(&IMU_raw, &Pressure_raw, &Magnetom_raw, &IMU_converted, &Pressure_hPa, &Magnetom_Gauss, &BLE_RC);
-				/* Schedule/Execute the flight controller (PIDs, AHRS complementary filter and Kalman filter)*/
+				
+				/* Schedule/Execute the flight controller (PIDs, AHRS complementary filter and Kalman filter) */
 				Controller_step();
+				
 				if(Motors_Enabled == MOTORS_RUNNING)
 				{
 					/* Update PWM -> input voltage for the DC motors */
