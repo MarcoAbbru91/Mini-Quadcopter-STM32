@@ -1,6 +1,21 @@
 # Output of the stand-alone Makefile build
 build/
 
+# Matlab/Simulink output files
+Control/Controller_ert_rtw/html/
+Control/Controller_ert_rtw/tmwinternal/
+Control/Controller_ert_rtw/*.mat
+Control/Controller_ert_rtw/*.dmr
+Control/Controller_ert_rtw/*.rsp
+Control/Controller_ert_rtw/*.bat
+Control/Controller_ert_rtw/*.mk
+Control/Controller_ert_rtw/*.tmw
+Control/Controller_ert_rtw/*.mat
+Control/Controller_ert_rtw/rtmodel.h
+Control/Controller_ert_rtw/rtwtypes.h
+Control/slprj/
+Control/*.asv
+
 # STM32CubeIDE build output and local workspace settings
 Debug/
 Release/
