@@ -51,7 +51,29 @@ DEFINES
 
 
 
-//#define MAGNETIC_SENSITIVITY  (0.0015f) // Sensitivity value is 1.5 mGauss/LSB according to the datasheet
+#define MAGNETIC_SENSITIVITY  (0.0015f) // Sensitivity value is 1.5 mGauss/LSB according to the datasheet
+
+
+/* Hard-iron calibration.
+   The offsets come from the drone's own magnets/metal (motors, battery, PCB), which rotate together with the sensor.
+   They are therefore constant for a given drone: measure them ONCE with LIS2MDL_Magnetom_Calibrate()
+   (set MAG_CALIB_AT_STARTUP to 1, rotate the drone, read Mag_Offset_LSB[] in the debugger), paste the values below,
+   and set MAG_CALIB_AT_STARTUP back to 0.
+   The sensor's OFFSET_x_REG registers lose their content at power-off: LIS2MDL_Magnetom_Init() writes these values
+   at every start-up, and the sensor then subtracts them from its output by itself. Re-measure only if you change hardware (motors, battery, sensor position). */
+#define MAG_HARD_IRON_X_LSB         (0)
+#define MAG_HARD_IRON_Y_LSB         (0)
+#define MAG_HARD_IRON_Z_LSB         (0)
+
+#define MAG_CALIB_AT_STARTUP        0       // 1 = run LIS2MDL_Magnetom_Calibrate() at start-up (rotate the drone during it!)
+#define MAG_CALIB_SAMPLES           1000U   // 1000 x 20ms = ~20s of rotation
+#define MAG_CALIB_SAMPLE_PERIOD_MS  20.0f   // ODR = 50Hz -> a new sample every 20ms
+#define MAG_CALIB_MIN_SPAN_LSB      400     // Earth field ~0.48 G -> a full rotation spans ~640 LSB per axis. Less means the drone was not rotated enough
+
+/* LIS2MDL_Magnetom_Calibrate() return values */
+#define MAG_CALIB_OK                (0x00U)
+#define MAG_CALIB_ERR_NOT_ROTATED   (0x01U) // Not all axes saw enough rotation: offsets not updated
+#define MAG_CALIB_ERR_I2C           (0x02U) // Hard-iron registers could not be written
 
 
 /****************************************************************************
@@ -91,6 +113,9 @@ uint8_t LIS2MDL_Magnetom_Init();
 void LIS2MDL_Magnetom_Task(Magnetom_raw_t *pMagnetom_raw);
 
 void LIS2MDL_Data_Conversion(const Magnetom_raw_t *pMagnetom_raw, Magnetom_data_conv_t *pMagnetom_Gauss);
+
+/* Magnetometer hard-iron calibration. Blocking, ~20s: rotate the drone slowly in all directions while it runs */
+uint8_t LIS2MDL_Magnetom_Calibrate(void);
 
 
 #endif /* DEVICES_LIS2MDL_MAGNETOM_INC_LIS2MDL_H_ */

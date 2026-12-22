@@ -31,6 +31,8 @@ extern float PWM_Mot2;
 extern float PWM_Mot3;
 extern float PWM_Mot4;
 
+extern uint8_t Calib_Failed; // Different from 0 if any sensor initialization/calibration failed. In that case, motors are not started
+
 
 //void Devices_Init();
 

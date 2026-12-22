@@ -20,7 +20,7 @@ DEFINES
 
 /* Registers definition */
 #define CTRL_REG1     (0x10U)
-#define CTRL_REG1_VAL (0x5CU)  // 01011100  -> ODR1=50Hz, EN_LPFP=1 and LPFP_CFG=1 for bandwidth==ODR/20
+#define CTRL_REG1_VAL (0x4EU)  // 01001110  -> ODR=50Hz, EN_LPFP=1 and LPFP_CFG=1 for bandwidth==ODR/20, BDU=1 (the 3 output bytes always belong to the same sample. PRESSURE_OUT_H must be read last)
 
 #define CTRL_REG2     (0x11U)
 #define CTRL_REG2_VAL (0x00U)  // No reboot, no one-shot
@@ -43,6 +43,8 @@ DEFINES
 #define PRESSURE_SENSITIVITY  (4096.0f)  // Sensitivity value (in LSB/hPa) according to the datasheet
 
 
+#define P0_DEFAULT_HPA      1013.25f // Standard sea-level pressure, used only if calibration fails
+
 
 /****************************************************************************
 GLOBAL VARIABLES
@@ -50,6 +52,8 @@ GLOBAL VARIABLES
 
 extern uint32_t Pressure_raw;
 extern float Pressure_hPa;
+
+extern float p0_hPa; // Ground reference pressure: altitude is 0m where the drone was powered on
 
 
 
@@ -59,6 +63,9 @@ FUNCTIONS PROTOTYPES
 
 /* Pressure Init function */
 void LPS22HH_Pressure_Init(void);
+
+/* Calibration function for pressure sensor */
+uint8_t Calibrate_Ground_Pressure(void);
 
 /* Pressure periodic task */
 void LPS22HH_Pressure_Task(uint32_t *pPressure_raw);

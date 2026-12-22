@@ -14,7 +14,7 @@
 DEFINES
 ****************************************************************************/
 #define MAX_ALT_M    2.0f // Set max "target" height to 2 meters. But considering that I am keeping the App's default sensitivity, throttle can only reache about 0.5, so the highest target can be about 1 meter
-static float p0_hPa = 982.0f; // Ground reference pressure in Stuttgart
+
 
 #define MAX_TILT_RAD 0.35f // Max desired roll/pitch angle at full stick deflection: 0.35 rad = ~20 deg. With the App's default sensitivity (stick reaches about +-0.5) the max is about +-10 deg
 
@@ -23,6 +23,7 @@ static float p0_hPa = 982.0f; // Ground reference pressure in Stuttgart
 #define MAX_YAW_RATE_RADPS   1.57f        // Turn rate at full stick deflection: 1.57 rad/s = 90 deg/s
 #define CONTROL_LOOP_PERIOD  0.002f       // Period of the control loop in main.c (2ms)
 #define PI                   3.14f
+
 
 static float Yaw_Setpoint_rad = 0.0f;    // Desired heading passed to the controller
 
@@ -37,6 +38,8 @@ float PWM_Mot1 = 0.0f;
 float PWM_Mot2 = 0.0f;
 float PWM_Mot3 = 0.0f;
 float PWM_Mot4 = 0.0f;
+
+uint8_t Calib_Failed = 0U; // Different from 0 if any sensor initialization/calibration failed. In that case, motors are not started
 
 
 
@@ -69,7 +72,6 @@ static inline void Assign_Controller_Inputs(float throttle, float yaw, float rol
 	rtU.meas_Z_magneto = Magnetom_meas_converted.Magnetic_z_Gauss;
 }
 
-
 uint8_t Update_Controller_Inputs(const IMU_raw_t *pIMU_raw, const uint32_t *pPressure_raw, const Magnetom_raw_t *pMagnetom_raw, IMU_data_conv_t *pIMU_converted, float *pPressure_hPa, Magnetom_data_conv_t *pMagnetom_Gauss, BLE_RC_t *pBLE_RC)
 {
 	float thr;
@@ -86,8 +88,8 @@ uint8_t Update_Controller_Inputs(const IMU_raw_t *pIMU_raw, const uint32_t *pPre
 	
 	LIS2MDL_Data_Conversion(pMagnetom_raw, pMagnetom_Gauss); // no need for "&" for Pressure_raw: from function input parameter is already received as "address"
 
-	/* If the BLE App is not connected or not yet armed by the user or if since 1 second no inputs from the App are received */
-	if ((connected == 0) || (pBLE_RC->armed == 0) ||
+	/* If a sensor calibration failed at startup or if the BLE App is not connected or not yet armed by the user or if since 1 second no inputs from the App are received */
+	if ((Calib_Failed != 0U) || (connected == 0) || (pBLE_RC->armed == 0) ||
         ((HAL_GetTick() - pBLE_RC->last_rx_ms) > RC_TIMEOUT_MS)) // The subtraction is done in modulo 2^32, therefore the "wrap-around" is automatically handled
 	{
     	//Stop_Motors();

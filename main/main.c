@@ -67,7 +67,6 @@ static inline void Enable_FPU(void)
 
 int main(void)
 {
-	uint8_t retVal;
 	uint8_t Motors_Enabled = MOTORS_STOPPED;
 	static uint32_t SysTick_Last     = 0U;
 	static uint32_t SysTick_Last2ms  = 0U;
@@ -95,19 +94,27 @@ int main(void)
 	SPI_Init();
 	/* Initialize I2C */
 	I2C_Init();
+	/* Deselect both SPI2 sensors before the first transfer: after GPIO_Init() their CS pins are low (= selected), and they would both drive the MISO line */
+	LSM6DSR_CS_HIGH();
+	LPS22HH_CS_HIGH();
 	/* Initialize pressure sensor */
 	LPS22HH_Pressure_Init();
+	/* Measure ground pressure p0 (altitude reference = 0m). Drone must stand still for ~1.2s */
+	Calib_Failed = Calibrate_Ground_Pressure();
 	/* Initialize IMU sensor */
 	LSM6DSR_IMU_Init();
-	/* Initialize magnetometer sensor */
-	retVal = LIS2MDL_Magnetom_Init();
-	(void)retVal; // TODO: Add countermeasure for error return
+	/* Measure gyro bias and accel level offsets. Drone must stand still and level for ~1.8s */
+	Calib_Failed |= LSM6DSR_IMU_Calibrate(); // IMU_CALIB_ERR_MOVED / IMU_CALIB_ERR_NOT_LEVEL
+	/* Initialize magnetometer sensor (writes also the hard-iron offsets into its registers) */
+	Calib_Failed |= LIS2MDL_Magnetom_Init();
+#if (MAG_CALIB_AT_STARTUP == 1)
+	/* One-time hard-iron calibration: rotate the drone in all directions for ~20s, then copy Mag_Offset_LSB[] into MAG_HARD_IRON_x_LSB */
+	Calib_Failed |= LIS2MDL_Magnetom_Calibrate(); // MAG_CALIB_ERR_NOT_ROTATED -> offsets unchanged, repeat with a wider rotation
+#endif
 	/* Initialize Simulink (flight) controller */
 	Controller_initialize();
 	/* Initialize BLE */
-	retVal = BLE_Init();
-	(void)retVal; // TODO: Add countermeasure for error return
-
+	if(BLE_Init() != BLE_STATUS_SUCCESS) { // TODO: Add countermeasure for error return } 
 
 
 	/****** TMP code for debugging purposes below to be removed ******/

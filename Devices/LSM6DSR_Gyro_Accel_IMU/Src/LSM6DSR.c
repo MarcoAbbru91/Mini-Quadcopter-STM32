@@ -7,6 +7,7 @@
 
 
 #include "LSM6DSR.h"
+#include <math.h>
 
 
 /****************************************************************************
@@ -14,6 +15,11 @@ GLOBAL VARIABLES
 ****************************************************************************/
 IMU_raw_t IMU_raw = {0};
 IMU_data_conv_t IMU_converted = {0};
+
+/* Calibration offsets in raw LSB [X, Y, Z]. Float because the average of many samples has sub-LSB resolution.
+   Subtracted in IMU_Data_Conversion(). Zero until LSM6DSR_IMU_Calibrate() succeeds */
+static float Gyro_Offset_LSB[3]  = {0.0f, 0.0f, 0.0f};
+static float Accel_Offset_LSB[3] = {0.0f, 0.0f, 0.0f};
 
 
 
@@ -86,13 +92,99 @@ void LSM6DSR_IMU_Task(IMU_raw_t *pIMU_raw)
 }
 
 
+/* Measures gyro bias and accel offsets at start-up. The drone must stand still on a level surface.
+   - Gyro:  at rest the true rate is 0, so the average reading is the bias.
+   - Accel: at rest and level the true values are X=0, Y=0, Z=+-1g, so the difference is the offset.
+            This also removes a small mounting tilt of the sensor (the "level" reference becomes the drone's frame).
+   Blocking, ~1.8s. Call it after LSM6DSR_IMU_Init() and before the main loop.
+   Returns IMU_CALIB_OK, or a bit mask of IMU_CALIB_ERR_x (offsets that failed keep their previous value). */
+uint8_t LSM6DSR_IMU_Calibrate(void)
+{
+	IMU_raw_t Sample;
+	int16_t   Gyro[3];
+	int16_t   Gyro_Min[3] = {INT16_MAX, INT16_MAX, INT16_MAX};
+	int16_t   Gyro_Max[3] = {INT16_MIN, INT16_MIN, INT16_MIN};
+	float     Sum_Gyro[3]  = {0.0f, 0.0f, 0.0f};
+	float     Sum_Accel[3] = {0.0f, 0.0f, 0.0f};
+	float     Avg_Accel[3];
+	float     One_g_Z;
+	uint8_t   Result = IMU_CALIB_OK;
+	uint32_t  i;
+	uint32_t  k;
+
+	/* Let the sensor's output and internal filters settle after init */
+	Delay_ms(IMU_CALIB_SETTLE_MS);
+
+	for (i = 0U; i < IMU_CALIB_SAMPLES; i++)
+	{
+		Delay_ms(IMU_CALIB_SAMPLE_PERIOD_MS);
+		LSM6DSR_IMU_Task(&Sample);
+
+		Gyro[0] = Sample.Gyroscope_x_raw;
+		Gyro[1] = Sample.Gyroscope_y_raw;
+		Gyro[2] = Sample.Gyroscope_z_raw;
+
+		for (k = 0U; k < 3U; k++)
+		{
+			Sum_Gyro[k] += (float)Gyro[k];
+			if (Gyro[k] < Gyro_Min[k]) Gyro_Min[k] = Gyro[k];
+			if (Gyro[k] > Gyro_Max[k]) Gyro_Max[k] = Gyro[k];
+		}
+
+		Sum_Accel[0] += (float)Sample.Accelerom_x_raw;
+		Sum_Accel[1] += (float)Sample.Accelerom_y_raw;
+		Sum_Accel[2] += (float)Sample.Accelerom_z_raw;
+	}
+
+	/* Motion check: if the gyro readings varied too much, the drone was moved -> averages are not a valid bias */
+	for (k = 0U; k < 3U; k++)
+	{
+		if ((Gyro_Max[k] - Gyro_Min[k]) > GYRO_CALIB_MAX_SPREAD_LSB)
+		{
+			return IMU_CALIB_ERR_MOVED;
+		}
+	}
+
+	/* Gyro bias */
+	for (k = 0U; k < 3U; k++)
+	{
+		Gyro_Offset_LSB[k] = Sum_Gyro[k] / (float)IMU_CALIB_SAMPLES;
+	}
+
+	/* Accel level offsets */
+	for (k = 0U; k < 3U; k++)
+	{
+		Avg_Accel[k] = Sum_Accel[k] / (float)IMU_CALIB_SAMPLES;
+	}
+
+	/* Z reads +1g with the sensor facing up, -1g if mounted upside down: keep the measured sign */
+	One_g_Z = (Avg_Accel[2] >= 0.0f) ? ACCEL_1G_LSB : -ACCEL_1G_LSB;
+
+	/* Level check: a tilted drone would store its tilt as "level" */
+	if ((fabsf(Avg_Accel[0]) > ACCEL_CALIB_MAX_TILT_LSB) ||
+	    (fabsf(Avg_Accel[1]) > ACCEL_CALIB_MAX_TILT_LSB) ||
+	    (fabsf(fabsf(Avg_Accel[2]) - ACCEL_1G_LSB) > ACCEL_CALIB_1G_TOL_LSB))
+	{
+		Result |= IMU_CALIB_ERR_NOT_LEVEL;
+	}
+	else
+	{
+		Accel_Offset_LSB[0] = Avg_Accel[0];
+		Accel_Offset_LSB[1] = Avg_Accel[1];
+		Accel_Offset_LSB[2] = Avg_Accel[2] - One_g_Z;
+	}
+
+	return Result;
+}
+
+
 inline void IMU_Data_Conversion(const IMU_raw_t *pIMU_raw, IMU_data_conv_t *pIMU_converted)
 {
-	/* Convert raw gyroscope and accelerometer data to actual data with unit format */
-	pIMU_converted->Gyroscope_x_radps = (pIMU_raw->Gyroscope_x_raw * GYRO_SENSITIVITY); // access it by-reference (equivalent to writing '*' for a variable): to update output parameter
-	pIMU_converted->Gyroscope_y_radps = (pIMU_raw->Gyroscope_y_raw * GYRO_SENSITIVITY);
-	pIMU_converted->Gyroscope_z_radps = (pIMU_raw->Gyroscope_z_raw * GYRO_SENSITIVITY);
-	pIMU_converted->Accelerom_x_mps2 =  (pIMU_raw->Accelerom_x_raw * ACCEL_SENSITIVITY);
-	pIMU_converted->Accelerom_y_mps2 =  (pIMU_raw->Accelerom_y_raw * ACCEL_SENSITIVITY);
-	pIMU_converted->Accelerom_z_mps2 =  (pIMU_raw->Accelerom_z_raw * ACCEL_SENSITIVITY);
+	/* Remove calibration offsets, then convert raw gyroscope and accelerometer data to actual data with unit format */
+	pIMU_converted->Gyroscope_x_radps = (((float)pIMU_raw->Gyroscope_x_raw - Gyro_Offset_LSB[0]) * GYRO_SENSITIVITY); // access it by-reference (equivalent to writing '*' for a variable): to update output parameter
+	pIMU_converted->Gyroscope_y_radps = (((float)pIMU_raw->Gyroscope_y_raw - Gyro_Offset_LSB[1]) * GYRO_SENSITIVITY);
+	pIMU_converted->Gyroscope_z_radps = (((float)pIMU_raw->Gyroscope_z_raw - Gyro_Offset_LSB[2]) * GYRO_SENSITIVITY);
+	pIMU_converted->Accelerom_x_mps2  = (((float)pIMU_raw->Accelerom_x_raw - Accel_Offset_LSB[0]) * ACCEL_SENSITIVITY);
+	pIMU_converted->Accelerom_y_mps2  = (((float)pIMU_raw->Accelerom_y_raw - Accel_Offset_LSB[1]) * ACCEL_SENSITIVITY);
+	pIMU_converted->Accelerom_z_mps2  = (((float)pIMU_raw->Accelerom_z_raw - Accel_Offset_LSB[2]) * ACCEL_SENSITIVITY);
 }
